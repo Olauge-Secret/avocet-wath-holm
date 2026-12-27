@@ -1,8 +1,5 @@
 
 
-
-
-
 from __future__ import annotations
 
 import io
@@ -13,8 +10,6 @@ from PIL import Image
 
 
 def slanted_long_object(image: bytes | str | os.PathLike[str]) -> bool:
-
-
 
     try:
         source = io.BytesIO(image) if isinstance(image, (bytes, bytearray, memoryview)) else image

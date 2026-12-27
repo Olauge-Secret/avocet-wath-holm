@@ -1,20 +1,4 @@
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 from __future__ import annotations
 
 import threading
@@ -91,7 +75,6 @@ class _Shape(texcost.Walker):
 
     def builds(self, a: int, b: int, depth: int) -> bool:
 
-
         if depth > CALL_DEPTH:
             return False
         toks = self.toks
@@ -134,7 +117,6 @@ def analyse(source: str) -> Cost:
 
 
 def geometry_work(source: str) -> Cost | None:
-
 
     out: list[Cost | None] = []
 

@@ -1,7 +1,5 @@
 
 
-
-
 import io
 import numpy as np
 from PIL import Image, ImageFilter
@@ -37,14 +35,7 @@ def _fill(m):
 
 def _pieces(m):
 
-    try:
-        from scipy import ndimage as ni
-        lab, n = ni.label(m)
-        if n <= 1: return m
-        a = ni.sum(m, lab, range(1, n + 1)); ok = np.nonzero(a >= .04 * a.max())[0] + 1
-        return np.isin(lab, ok)
-    except ImportError:
-        return m
+    return m
 
 def _seg(rgb, bg, noise, b, k):
     d = np.abs(rgb - bg).max(-1); cut = k * max(18.0, 3 * noise + 8)

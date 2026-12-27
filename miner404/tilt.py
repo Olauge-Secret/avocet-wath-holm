@@ -1,93 +1,4 @@
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 from __future__ import annotations
 
 import io
@@ -106,7 +17,6 @@ WORK = 256
 BAND = 12
 FRAME = 128
 FIT_SIDE = 120
-
 
 
 PHOTO_FIT = True
@@ -145,7 +55,6 @@ LOOSE_THIN = Fraction(1, 4)
 
 UNPITCHED_AFTER_FIT = ("kept: rule does not fire", "kept: long thin (photo slant)", "kept: not low",
                        "kept: long thin (width:depth)", "kept: empty front view", "kept: area cap", "kept: edge-on")
-
 
 
 LEVEL_LONG = None
@@ -202,7 +111,6 @@ def pitch_statement(degrees: int) -> str:
 
 def pitched_source(source: str, degrees: int) -> str | None:
 
-
     head = source.rfind(GENERATE)
     if head < 0:
         return None
@@ -211,7 +119,6 @@ def pitched_source(source: str, degrees: int) -> str | None:
         return None
     at = head + tail.index(ANCHOR)
     return source[:at] + pitch_statement(degrees) + source[at:]
-
 
 
 def _median2(values: np.ndarray) -> int:
@@ -290,7 +197,6 @@ def _component_sizes(mask: np.ndarray) -> tuple[np.ndarray, list[int]]:
 
 def _area_axis(values: np.ndarray, out: int, axis: int) -> np.ndarray:
 
-
     v = np.moveaxis(values.astype(np.int64), axis, 0)
     size = v.shape[0]
     if size % out == 0:
@@ -307,7 +213,6 @@ def _area_axis(values: np.ndarray, out: int, axis: int) -> np.ndarray:
 
 
 def _resize_rgb(rgb: np.ndarray, side: int) -> np.ndarray:
-
 
     h, w = rgb.shape[:2]
     out = np.empty((side, side, 3), np.int64)
@@ -327,7 +232,6 @@ def _resize_mask(mask: np.ndarray, out_h: int, out_w: int) -> np.ndarray:
 def _lum1000(rgb: np.ndarray) -> np.ndarray:
     rgb = rgb.astype(np.int64)
     return 299 * rgb[..., 0] + 587 * rgb[..., 1] + 114 * rgb[..., 2]
-
 
 
 @dataclass
@@ -465,7 +369,6 @@ def photo_mask(image: bytes) -> PhotoMask:
     return PhotoMask(True, "ok", mask, lum, diag)
 
 
-
 def tiles(png: bytes, count: int, size: int, gap: int) -> list[np.ndarray]:
 
     with Image.open(io.BytesIO(png)) as opened:
@@ -480,7 +383,6 @@ def tiles(png: bytes, count: int, size: int, gap: int) -> list[np.ndarray]:
 
 def coverage(white: np.ndarray, black: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
-
     wv, bv = white.astype(np.int64), black.astype(np.int64)
     a765 = np.clip(765 - (wv - bv).sum(axis=2), 0, 765)
     mask = _fill_holes(2 * a765 >= 765)
@@ -491,7 +393,6 @@ def coverage(white: np.ndarray, black: np.ndarray) -> tuple[np.ndarray, np.ndarr
 
 
 def normalise(mask: np.ndarray, lum: np.ndarray) -> tuple[np.ndarray, np.ndarray] | None:
-
 
     ys, xs = np.nonzero(mask)
     if ys.size == 0:
@@ -549,12 +450,7 @@ def front_areas(png: bytes, count: int, size: int, gap: int) -> list[int]:
     return [int((view < OBJECT_LEVEL).any(axis=2).sum()) for view in tiles(png, count, size, gap)]
 
 
-
 def centred(mask: np.ndarray, lum: np.ndarray) -> tuple[np.ndarray, np.ndarray] | None:
-
-
-
-
 
     ys, xs = np.nonzero(mask)
     n = int(ys.size)
@@ -580,8 +476,6 @@ def centred(mask: np.ndarray, lum: np.ndarray) -> tuple[np.ndarray, np.ndarray] 
 def second_chance(target: tuple[np.ndarray, np.ndarray],
                   views: dict[int, tuple[np.ndarray, np.ndarray]]) -> tuple[int, Fraction, Fraction, bool, dict, dict]:
 
-
-
     scores = {e: score(target, view) for e, view in views.items()}
     fits = {e: _iou(target[0], view[0]) for e, view in views.items()}
     best = max(scores, key=lambda e: (scores[e], -e))
@@ -601,14 +495,11 @@ def thin_ratio(front: np.ndarray, side: np.ndarray) -> Fraction | None:
     return Fraction(min(widths), max(widths))
 
 
-
 Render = Callable[[str, RenderOptions], bytes]
 
 
 def pitch(render: Render, image: bytes, source: str, front: bytes, front_options: RenderOptions,
           info: dict | None = None) -> str:
-
-
 
     info = {} if info is None else info
     try:
@@ -626,7 +517,6 @@ def pitch(render: Render, image: bytes, source: str, front: bytes, front_options
 
 
 def _second(photo: PhotoMask, covered: dict[int, tuple[np.ndarray, np.ndarray]], info: dict) -> int | None:
-
 
     target = centred(photo.mask, photo.lum)
     frames = {}
@@ -728,10 +618,7 @@ def _pitch(render: Render, image: bytes, source: str, front: bytes, front_option
     return turned
 
 
-
 def _stacked(render: Render, image: bytes, source: str, front: bytes, front_options: RenderOptions, info: dict) -> str:
-
-
 
     made: dict[tuple[str, RenderOptions], bytes] = {}
 
@@ -761,7 +648,6 @@ def _stacked(render: Render, image: bytes, source: str, front: bytes, front_opti
 
 def level_photo(photo: np.ndarray, flat: np.ndarray) -> tuple[bool | None, list[tuple[int, int]]]:
 
-
     boxes = []
     for m in (photo, flat):
         ys, xs = np.nonzero(m)
@@ -775,8 +661,6 @@ def level_photo(photo: np.ndarray, flat: np.ndarray) -> tuple[bool | None, list[
 
 
 def _level(render: Render, image: bytes, source: str, info: dict) -> bool:
-
-
 
     if LEVEL_LONG is None or LEVEL_TALLER is None:
         return False
@@ -798,7 +682,6 @@ def _size_masks(render: Render, source: str) -> list[np.ndarray]:
 
 def _looser(render: Render, source: str, front: bytes, front_options: RenderOptions, scores: dict[int, Fraction],
             info: dict) -> str:
-
 
     best, fit, gain, _ = best_elevation(scores)
     fires = (best >= MIN_ELEVATION and best in PITCH and (FIT_MIN is None or fit >= FIT_MIN)
@@ -843,11 +726,8 @@ def _looser(render: Render, source: str, front: bytes, front_options: RenderOpti
     return turned
 
 
-
 def _with_fallback(render: Render, image: bytes, source: str, front: bytes, front_options: RenderOptions,
                    info: dict) -> str:
-
-
 
     made: dict[tuple[str, RenderOptions], bytes] = {}
 
@@ -894,7 +774,6 @@ def _fb_rank(mask: np.ndarray, grow: bool) -> np.ndarray:
 
 
 def _fb_parts(mask: np.ndarray) -> tuple[np.ndarray, list[int]]:
-
 
     h, w = mask.shape
     parent: list[int] = []
@@ -948,7 +827,6 @@ def _fb_parts(mask: np.ndarray) -> tuple[np.ndarray, list[int]]:
 
 
 def _fb_background(rgb: np.ndarray) -> tuple[np.ndarray, float]:
-
 
     h, w = rgb.shape[:2]
     yy, xx = np.mgrid[0:h, 0:w].astype(np.int64)
@@ -1050,7 +928,6 @@ def _fb_iou(a: np.ndarray, b: np.ndarray) -> float:
 
 def fallback_fit(goal: tuple[np.ndarray, np.ndarray], white: bytes) -> dict:
 
-
     scores, fits = {}, {}
     for elevation, view in zip(ELEVATIONS, tiles(white, len(ELEVATIONS), WORK, 0), strict=True):
         view = view.astype(np.int64)
@@ -1097,7 +974,6 @@ def probe_low(png: bytes) -> bool | None:
 
 
 def _fallback(render: Render, image: bytes, source: str, info: dict) -> str:
-
 
     mask, rgb, diag = fallback_mask(image)
     info["photo"] = diag

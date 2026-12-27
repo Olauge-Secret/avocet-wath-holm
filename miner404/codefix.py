@@ -1,27 +1,4 @@
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 from __future__ import annotations
 
 import re
@@ -84,7 +61,7 @@ _ROMAN_VALUE = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100}
 
 
 def _roman(word: str) -> str | None:
-
+    
     if not _ROMAN.fullmatch(word):
         return None
     total = peak = 0
@@ -113,14 +90,14 @@ _NAME_PAIR = re.compile(r"(?<![\w$\u0080-\uffff])([A-Za-z_$\u0080-\uffff][\w$\u0
 
 
 def fix_module(source: str) -> str:
-
+    
     try:
         out = _strip_markers(source)
         out = _rename_forbidden(out)
         out = _false_guards(out)
         out = _fix_tokens(out)
         return out if out == source or _tokens(out) is not None else source
-    except Exception:
+    except Exception:  
         return source
 
 
@@ -130,7 +107,7 @@ def _text(src: str, tok: tuple[str, int, int]) -> str:
 
 
 def _partners(src: str, toks: list) -> dict[int, int] | None:
-
+    
     stack: list[int] = []
     match: dict[int, int] = {}
     for k, tok in enumerate(toks):
@@ -148,7 +125,7 @@ def _partners(src: str, toks: list) -> dict[int, int] | None:
 
 
 def _enclosing(src: str, toks: list, k: int, match: dict[int, int]) -> int | None:
-
+    
     j = k - 1
     while j >= 0:
         t = _text(src, toks[j])
@@ -177,7 +154,7 @@ def _strip_markers(src: str) -> str:
         a, b = m.start(), m.end()
         body_start = a + len(m.group(0)) - len(m.group(0).lstrip(" \t"))
         k = starts.get(body_start)
-        if k is None:
+        if k is None:  
             continue
         covered = body_start
         while k < len(toks) and toks[k][1] < b:
@@ -223,9 +200,9 @@ def _rename_forbidden(src: str) -> str:
             encl = _enclosing(src, toks, k, match)
             in_braces = encl is not None and _text(src, toks[encl]) == "{"
             if prev in (".", "?."):
-                continue
+                continue  
             if nxt == ":" and prev in ("{", ",") and in_braces:
-                continue
+                continue  
             prev2 = _text(src, toks[k - 2]) if k > 1 else ""
             if (prev in ("{", ",") and nxt in (",", "}") and in_braces) \
                     or (nxt == "(" and (prev in ("get", "set", "static", "async") or (prev == "*" and prev2 in ("{", "}", ";", ",")))) \
@@ -252,8 +229,7 @@ def _rename_forbidden(src: str) -> str:
 
 
 def _binds(src: str, toks: list, k: int, match: dict[int, int], encl: int | None) -> bool:
-
-
+    
     prev = _text(src, toks[k - 1]) if k else ""
     nxt = _text(src, toks[k + 1]) if k + 1 < len(toks) else ""
     if prev in _DECLARE or nxt == "=>":
@@ -265,7 +241,7 @@ def _binds(src: str, toks: list, k: int, match: dict[int, int], encl: int | None
         before2 = _text(src, toks[encl - 2]) if encl > 1 else ""
         if after == "=>" or before in ("function", "catch") or (toks[encl - 1][0] == "word" and before2 == "function"):
             return True
-    if prev == ",":
+    if prev == ",":  
         j = k - 1
         while j >= 0:
             t = _text(src, toks[j])
@@ -312,23 +288,23 @@ def _false_guards(src: str) -> str:
 
 
 def _is_guard(src: str, toks: list, k: int, match: dict[int, int]) -> bool:
-
+    
     prev = _text(src, toks[k - 1]) if k else ";"
     nxt = _text(src, toks[k + 3]) if k + 3 < len(toks) else ";"
     if nxt in (".", "?.", "(", "[", "?.(", "?.[", "++", "--", "`") or nxt in _ASSIGN or toks[k + 3:k + 4] and toks[k + 3][0] in ("tmpl", "tmplh"):
         return False
     if prev == "!":
-        return True
+        return True  
     if nxt == "?" and prev in ("(", "=", "return", ",", ":", "?", "[", "{", ";", "}", "=>", "&&", "||"):
-        return True
+        return True  
     if prev in (";", "{", "}") and nxt in ("&&", "||"):
-        return True
+        return True  
     if prev not in ("(", "&&", "||") or nxt not in (")", "&&", "||"):
         return False
     encl = _enclosing(src, toks, k, match)
     if encl is None or _text(src, toks[encl]) != "(" or not encl or _text(src, toks[encl - 1]) not in ("if", "while"):
         return False
-    j = encl + 1
+    j = encl + 1  
     while j < match[encl]:
         t = _text(src, toks[j])
         if toks[j][0] == "p" and t in _OPEN:
@@ -342,10 +318,7 @@ def _is_guard(src: str, toks: list, k: int, match: dict[int, int]) -> bool:
 
 
 def _fix_tokens(src: str) -> str:
-
-
-
-
+    
     if not _maybe_garbled(src):
         return src
     src = _ascii_digits(src)
@@ -364,17 +337,17 @@ def _fix_tokens(src: str) -> str:
         if digits is not None and k and src[toks[k - 1][2]:a].strip(" \t") == "":
             pk, pa, pb = toks[k - 1]
             if pk == "num" and words[k - 1].endswith(".") and words[k - 1][:2].lower() not in ("0x", "0o", "0b"):
-                edits.append((pb, b, digits))
+                edits.append((pb, b, digits))  
                 continue
             if pk == "p" and words[k - 1] == "." and k > 1 and words[k - 2] in _EXPRESSION_BEFORE \
                     and toks[k - 2][0] in ("p", "word") \
-                    and not (toks[k - 2][0] == "word" and k > 2 and words[k - 3] in (".", "?.")):
-                edits.append((pb, b, digits))
+                    and not (toks[k - 2][0] == "word" and k > 2 and words[k - 3] in (".", "?.")):  
+                edits.append((pb, b, digits))  
                 continue
         if kind == "num" and word[:2] in ("0x", "0X") and k + 1 < len(toks) and toks[k + 1][0] in ("word", "num"):
             na, nb = toks[k + 1][1], toks[k + 1][2]
             if src[b:na] == " " and _HEX_TAIL.fullmatch(words[k + 1]) and len(word) - 2 + len(words[k + 1]) == 6:
-                edits.append((a, nb, word + words[k + 1]))
+                edits.append((a, nb, word + words[k + 1]))  
                 continue
         if kind == "word" and k + 1 < len(toks) and toks[k + 1][0] == "word":
             na, nb = toks[k + 1][1], toks[k + 1][2]
@@ -382,7 +355,7 @@ def _fix_tokens(src: str) -> str:
             if (src[b:na] == " " and word not in _NOT_PLAIN and words[k + 1] not in _NOT_PLAIN
                     and (k == 0 or words[k - 1] not in _NOT_PLAIN and words[k - 1] not in (".", "?."))
                     and used.get(joined, 0) >= 1):
-                edits.append((a, nb, joined))
+                edits.append((a, nb, joined))  
     if not edits:
         return src
     out, last = [], 0
@@ -396,8 +369,7 @@ def _fix_tokens(src: str) -> str:
 
 
 def _maybe_garbled(src: str) -> bool:
-
-
+    
     if _DOT_NUMBER_WORD.search(src) or _DOT_ROMAN.search(src) or _HEX_SPLIT.search(src) or (
             not src.isascii() and _NON_ASCII_DIGIT.search(src)):
         return True
@@ -411,7 +383,7 @@ def _maybe_garbled(src: str) -> bool:
 
 
 def _ascii_digits(src: str) -> str:
-
+    
     if src.isascii():
         return src
     toks = _tokens(src)

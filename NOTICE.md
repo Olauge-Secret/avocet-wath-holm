@@ -1,5 +1,8 @@
 # Third-party notices
 
+This miner is a changed version of public code from other entries of this competition (rounds 12 to 14). The first draft and the edits by line
+number follow that code. The selection of the lean at the end is our own.
+
 `miner404/patch.py` and the SEARCH/REPLACE edit request text in `miner404/prompts.py` come from a
 project released under the MIT License below.
 

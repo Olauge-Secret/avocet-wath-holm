@@ -1,29 +1,4 @@
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 from __future__ import annotations
 
 import json
@@ -66,12 +41,12 @@ def exact_case(model: str, text_chars: int, images: int, output_tokens: int) -> 
 
 class Budget:
     def __init__(self) -> None:
+        self.safety = SAFETY
         self._lock = threading.Lock()
         self.calls = 0
         self.credits = 0.0
         self._reserved_calls = 0
         self._reserved_credits = 0.0
-        self.safety = SAFETY
 
     def allows(self, estimates: list[float], keep_calls: int = 0, keep_credits: float = 0.0) -> bool:
         with self._lock:
@@ -96,7 +71,6 @@ class Budget:
             return True
 
     def reserve_hard(self, estimate: float) -> bool:
-
 
         with self._lock:
             if (self.calls + self._reserved_calls + 1 > CALL_LIMIT
