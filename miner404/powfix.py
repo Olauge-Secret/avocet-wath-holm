@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import re
@@ -14,10 +13,9 @@ _OPEN = {"(": ")", "[": "]", "{": "}", "?.(": ")", "?.[": "]"}
 
 
 def _tokens(src: str) -> list[tuple[str, int, int]] | None:
-    
     out: list[tuple[str, int, int]] = []
     i, n = 0, len(src)
-    braces: list[str] = []  
+    braces: list[str] = []
 
     def ends_operand() -> bool:
         if not out:
@@ -74,7 +72,7 @@ def _tokens(src: str) -> list[tuple[str, int, int]] | None:
                 out.append(("tmpl", i, j + 1))
                 i = j + 1
             else:
-                out.append(("tmplh", i, j + 2))  
+                out.append(("tmplh", i, j + 2))
                 braces.append("`")
                 i = j + 2
             continue
@@ -114,7 +112,7 @@ def _tokens(src: str) -> list[tuple[str, int, int]] | None:
         for p in _PUNCT:
             if src.startswith(p, i):
                 if p == "?." and i + 2 < n and src[i + 2].isdigit():
-                    continue  
+                    continue
                 if p == "{":
                     braces.append("{")
                 elif p == "}":
@@ -129,7 +127,6 @@ def _tokens(src: str) -> list[tuple[str, int, int]] | None:
 
 
 def _match_back(toks, src, k):
-    
     close = src[toks[k][1]:toks[k][2]]
     depth = 0
     for j in range(k, -1, -1):
@@ -158,7 +155,6 @@ def _match_fwd(toks, src, k):
 
 
 def _operand_start(toks, src, k):
-    
     j = k
     while True:
         kind, s, e = toks[j]
@@ -170,7 +166,6 @@ def _operand_start(toks, src, k):
             j = o
             prev = src[toks[j - 1][1]:toks[j - 1][2]] if j > 0 else ""
             pk = toks[j - 1][0] if j > 0 else ""
-            
             if j > 0 and t in (")", "]") and src[toks[j][1]:toks[j][2]] in ("(", "[", "?.(", "?.[") and (
                     (pk == "word" and prev not in _KEYWORDS_BEFORE_EXPR and prev not in _UNARY_WORDS)
                     or prev in (")", "]") or pk in ("str", "tmpl")):
@@ -193,7 +188,6 @@ def _operand_start(toks, src, k):
 
 
 def _operand_end(toks, src, k):
-    
     j = k
     while j < len(toks) and (src[toks[j][1]:toks[j][2]] in ("-", "+", "!", "~") or
                              (toks[j][0] == "word" and src[toks[j][1]:toks[j][2]] in _UNARY_WORDS)):
@@ -228,7 +222,6 @@ def _operand_end(toks, src, k):
 
 
 def _unary_before(toks, src, j):
-    
     if j == 0:
         return False
     kind, s, e = toks[j - 1]
@@ -251,7 +244,6 @@ def _unary_before(toks, src, j):
 
 
 def fix_unary_pow(src: str) -> str:
-    
     for _ in range(50):
         toks = _tokens(src)
         if toks is None:

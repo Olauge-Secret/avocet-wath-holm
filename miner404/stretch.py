@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import itertools
@@ -9,8 +8,8 @@ from functools import lru_cache
 
 _NAME = r"[A-Za-z_$][\w$]*"
 _IDENTIFIER = re.compile(_NAME)
-_LEVELS = 3  
-_NAMES_CAP = 64  
+_LEVELS = 3
+_NAMES_CAP = 64
 _KEYWORDS = frozenset((
     "await async break case catch class const continue debugger default delete do else export extends finally for "
     "function if import in instanceof let new of return super switch this throw try typeof var void while with yield"
@@ -33,7 +32,7 @@ _DECLARED_FUNCTION = re.compile(r"\bfunction\s*\*?\s*$")
 _LOOP = re.compile(r"\b(?:for|while)\s*\(|\bdo\b")
 _RETURN = re.compile(r"\breturn\b")
 _ARGUMENTS = re.compile(r"(?<![\w$.])arguments\b")
-_MAIN = re.compile(r"\bfunction\s+__asset\w*\s*\(")  
+_MAIN = re.compile(r"\bfunction\s+__asset\w*\s*\(")
 _EXPORT = re.compile(r"\bexport\s+default\s+function\b\s*\*?\s*(?:" + _NAME + r"\s*)?\(")
 _CALLEE = re.compile(r"(\.\s*)?(" + _NAME + r")\s*$")
 _CALL = re.compile(r"(" + _NAME + r")\s*\(")
@@ -68,19 +67,18 @@ _OTHER_WRITES = frozenset((
     "randomDirection").split())
 _ONE = ("n", 1.0)
 _ZERO = ("n", 0.0)
-_FACTORY_ADDS = frozenset("add repeat ring group seam".split())  
+_FACTORY_ADDS = frozenset("add repeat ring group seam".split())
 _RECEIVER = re.compile(r"(?<![\w$.])(" + _NAME + r")\s*$")
 
 Span = tuple[int, int]
 
 
 def stretches_whole_object(raw: str) -> bool:
-    
     if not raw:
         return False
     try:
         return _Module(raw).stretched()
-    except Exception:  
+    except Exception:
         return False
 
 
@@ -94,8 +92,7 @@ def _blank(text: str) -> str:
 
 
 def _template_end(text: str, start: int) -> int:
-    
-    n, j, stack = len(text), start + 1, [0]  
+    n, j, stack = len(text), start + 1, [0]
     while j < n:
         c = text[j]
         if stack[-1] == 0:
@@ -126,7 +123,6 @@ def _template_end(text: str, start: int) -> int:
 
 
 def _regex_end(text: str, start: int) -> int | None:
-    
     n, j, in_class = len(text), start + 1, False
     while j < n:
         c = text[j]
@@ -149,7 +145,6 @@ def _regex_end(text: str, start: int) -> int | None:
 
 
 def _mask(text: str) -> str:
-    
     pieces: list[str] = []
     i, n, last = 0, len(text), ""
     while i < n:
@@ -209,25 +204,25 @@ def _pairs(code: str) -> dict[int, int]:
 @dataclass(eq=False)
 class _Func:
     name: str
-    params: tuple[str, ...]  
-    defaults: tuple[Span | None, ...]  
-    start: int  
-    end: int  
-    method: bool = False  
-    expression: bool = False  
+    params: tuple[str, ...]
+    defaults: tuple[Span | None, ...]
+    start: int
+    end: int
+    method: bool = False
+    expression: bool = False
     parent: _Func | None = None
-    loose: bool = False  
+    loose: bool = False
 
 
 @dataclass
 class _Object:
-    names: list[tuple[_Func, str, int]] = field(default_factory=list)  
-    made: list[tuple[_Func, int, int]] = field(default_factory=list)  
-    meshes: list[tuple[_Func, int, int]] = field(default_factory=list)  
-    open: bool = False  
-    calls: dict[int, list[tuple[_Func, list[Span]]]] = field(default_factory=dict)  
+    names: list[tuple[_Func, str, int]] = field(default_factory=list)
+    made: list[tuple[_Func, int, int]] = field(default_factory=list)
+    meshes: list[tuple[_Func, int, int]] = field(default_factory=list)
+    open: bool = False
+    calls: dict[int, list[tuple[_Func, list[Span]]]] = field(default_factory=dict)
     followed: set[tuple[int, int, int]] = field(default_factory=set)
-    weak: list[tuple[_Func, str]] = field(default_factory=list)  
+    weak: list[tuple[_Func, str]] = field(default_factory=list)
 
 
 class _Module:
@@ -247,12 +242,10 @@ class _Module:
         self._factories: dict[str, bool] = {}
 
     def factory(self, name: str) -> bool:
-        
         if name not in self._factories:
             self._factories[name] = bool(re.search(r"(?<![\w$.])" + re.escape(name) + r"\s*=\s*factory404\s*\(", self.code))
         return self._factories[name]
 
-    
     def next(self, k: int) -> int:
         n = len(self.code)
         while k < n and self.code[k].isspace():
@@ -272,7 +265,6 @@ class _Module:
         return start, end
 
     def expression_end(self, k: int) -> int:
-        
         code, n, start = self.code, len(self.code), k
         while k < n:
             c = code[k]
@@ -293,7 +285,6 @@ class _Module:
         return n
 
     def split(self, opened: int, close: int) -> list[Span]:
-        
         code, spans, start, k = self.code, [], opened + 1, opened + 1
         while k < close:
             c = code[k]
@@ -314,7 +305,6 @@ class _Module:
         return self.split(opened, close) if close is not None and self.code[opened] == "(" else None
 
     def opener(self, k: int) -> int | None:
-        
         while k >= 0:
             c = self.code[k]
             if c in ")]}":
@@ -329,7 +319,6 @@ class _Module:
         return None
 
     def at_top(self, start: int, k: int) -> bool:
-        
         while start < k:
             if self.code[start] in "([{" and start in self.pairs:
                 close = self.pairs[start]
@@ -340,7 +329,6 @@ class _Module:
                 start += 1
         return True
 
-    
     def _params(self, opened: int, close: int) -> tuple[tuple[str, ...], tuple[Span | None, ...]]:
         names, defaults = [], []
         for start, end in self.split(opened, close):
@@ -400,7 +388,7 @@ class _Module:
                 brace += 1
             if brace < n and code[brace] == "{" and brace in pairs:
                 found.setdefault(brace, _Func(match.group(1), *self._params(opened, close), brace, pairs[brace] + 1, True))
-        module = _Func("", (), (), 0, n + 1)  
+        module = _Func("", (), (), 0, n + 1)
         funcs = [module, *sorted(found.values(), key=lambda f: (f.start, -f.end))]
         stack: list[_Func] = []
         for func in funcs:
@@ -455,7 +443,6 @@ class _Module:
         return self._declares[key]
 
     def visible(self, func: _Func, name: str, k: int) -> bool:
-        
         inner: _Func | None = self.innermost(k)
         while inner is not None and inner is not func:
             if self.declares(inner, name):
@@ -464,7 +451,6 @@ class _Module:
         return inner is func
 
     def owner(self, func: _Func, name: str) -> _Func:
-        
         scope: _Func | None = func
         while scope is not None:
             if self.declares(scope, name):
@@ -476,14 +462,12 @@ class _Module:
         return [m for m in _use(name, suffix).finditer(self.code, func.start, func.end) if self.visible(func, name, m.start())]
 
     def single_value(self, func: _Func, name: str) -> Span | None:
-        
         assigned = self.uses(func, name, _ASSIGNED)
         if len(assigned) != 1 or self.uses(func, name, _VECTOR_CHANGE):
             return None
         return assigned[0].end(), self.expression_end(assigned[0].end())
 
     def resolve(self, name: str, k: int) -> _Func | None:
-        
         best, depth = None, -1
         for func in self.named.get(name, ()):
             scope = func.parent
@@ -505,9 +489,7 @@ class _Module:
                     spans.append(span)
         return spans
 
-    
     def number(self, text: str, depth: int = 0) -> float | None:
-        
         tokens: list[object] = []
         k, n = 0, len(text)
         while k < n:
@@ -586,7 +568,6 @@ class _Module:
             return None
 
     def constant(self, name: str, depth: int) -> float | None:
-        
         if depth >= 3 or name in self.param_names:
             return None
         if name not in self._constants:
@@ -599,7 +580,6 @@ class _Module:
         return self._constants[name]
 
     def key(self, func: _Func, start: int, end: int, calls: dict, depth: int = 0) -> tuple[str, object]:
-        
         text = self.text[start:end].strip()
         if depth < 2 and text in func.params and re.fullmatch(_NAME, text) and calls.get(id(func)):
             index, found = func.params.index(text), set()
@@ -619,7 +599,6 @@ class _Module:
         return len({self.key(func, start, end, calls) for start, end in spans}) == 1
 
     def vector(self, func: _Func, start: int, end: int, depth: int = 0) -> tuple[_Func, list[Span]] | None:
-        
         start, end = self.trim(start, end)
         text = self.code[start:end]
         if text.startswith("[") and self.pairs.get(start) == end - 1:
@@ -649,12 +628,10 @@ class _Module:
         return None
 
     def uneven(self, func: _Func, start: int, end: int, calls: dict) -> bool:
-        
         found = self.vector(func, start, end)
         return found is not None and not self.same(*found, calls)
 
     def matrix_scales(self, func: _Func, start: int, end: int, calls: dict, depth: int = 0) -> bool:
-        
         start, end = self.trim(start, end)
         for match in _MATRIX_OPS.finditer(self.code, start, end):
             args = self.args(match.end() - 1)
@@ -676,9 +653,7 @@ class _Module:
                     return True
         return False
 
-    
     def gather(self, func: _Func, spans: list[Span], calls: dict | None = None) -> _Object:
-        
         obj, todo, seen = _Object(calls={key: list(value) for key, value in (calls or {}).items()}), [], set()
         for start, end in spans:
             self.follow(obj, func, start, end, 0, todo)
@@ -693,7 +668,7 @@ class _Module:
             obj.names.append((func, name, hops))
             for match in self.uses(func, name, _ASSIGNED):
                 self.follow(obj, func, match.end(), self.expression_end(match.end()), hops, todo)
-            for match in self.uses(func, name, r"\s*(?=[;,)\]}\n]|$)"):  
+            for match in self.uses(func, name, r"\s*(?=[;,)\]}\n]|$)"):
                 before = self.prev(match.start() - 1)
                 if before < 0 or self.code[before] != "=" or _COMPARED.search(self.code, max(0, before - 2), before + 1):
                     continue
@@ -713,7 +688,6 @@ class _Module:
             obj.calls[id(target)].append(bound)
 
     def follow(self, obj: _Object, func: _Func, start: int, end: int, hops: int, todo: list) -> None:
-        
         start, end = self.trim(start, end)
         text = self.code[start:end]
         if not text or (id(func), start, end) in obj.followed:
@@ -727,7 +701,7 @@ class _Module:
                 return
             scope = self.owner(func, text)
             todo.append((scope, text, hops))
-            if text in scope.params:  
+            if text in scope.params:
                 index = scope.params.index(text)
                 for caller, args in list(obj.calls.get(id(scope), ())):
                     if index < len(args):
@@ -752,7 +726,6 @@ class _Module:
             self.follow(obj, target, r_start, r_end, hops + 1, todo)
 
     def passed(self, obj: _Object, func: _Func, name: str, hops: int, todo: list) -> None:
-        
         code = self.code
         for match in self.uses(func, name, r"(?=\s*[,)\]}])"):
             k = match.start()
@@ -763,7 +736,7 @@ class _Module:
             if opened is None:
                 continue
             if code[opened] != "(":
-                obj.open = True  
+                obj.open = True
                 continue
             close = self.pairs.get(opened)
             head = _CALLEE.search(code, max(0, opened - 80), opened)
@@ -771,7 +744,7 @@ class _Module:
             if (close is None or head is None or head.group(2) in _KEYWORDS
                     or _DECLARED_FUNCTION.search(code, max(0, head.start() - 16), head.start())
                     or (after < len(code) and (code[after] == "{" or code.startswith("=>", after)))):
-                continue  
+                continue
             args = self.split(opened, close)
             index = next((i for i, (a, b) in enumerate(args) if a <= k < b), None)
             if index is None:
@@ -780,13 +753,13 @@ class _Module:
             if head.group(1):
                 receiver = _RECEIVER.search(code, max(0, head.start() - 80), head.start())
                 if index == 0 and callee in _FACTORY_ADDS and receiver and self.factory(receiver.group(1)):
-                    obj.open = True  
+                    obj.open = True
                     continue
                 if callee in ("add", "attach"):
-                    continue  
+                    continue
                 methods = [f for f in self.named.get(callee, ()) if f.method]
                 if len(methods) != 1:
-                    continue  
+                    continue
                 target = methods[0]
             else:
                 target = self.resolve(callee, opened)
@@ -803,7 +776,6 @@ class _Module:
             todo.append((target, param, hops + 1))
 
     def children(self, obj: _Object) -> list[tuple[_Func, int, int]] | None:
-        
         if obj.open or any(self.attaches(scope, name) for scope, name in obj.weak):
             return None
         kids = []
@@ -827,7 +799,6 @@ class _Module:
         return kids
 
     def attaches(self, func: _Func, name: str) -> bool:
-        
         if self.uses(func, name, r"\s*\.\s*(?:add|attach|copy)\s*\("):
             return True
         if any(_CHILDREN_WRITE.match(self.code, m.end()) for m in self.uses(func, name, r"\s*\.\s*children\b")):
@@ -837,9 +808,8 @@ class _Module:
         return probe.open
 
     def scaled(self, obj: _Object) -> bool:
-        
         axes: list[tuple[str, str, tuple[str, object]]] = []
-        others: set[tuple[str, object]] = set()  
+        others: set[tuple[str, object]] = set()
         calls = obj.calls
         for func, name, _ in obj.names:
             for match in self.uses(func, name, r"\s*\.\s*scale\s*\.\s*(" + _NAME + r")"):
@@ -850,7 +820,7 @@ class _Module:
                         k = assign.end()
                         chain = _use(name, r"\s*\.\s*scale\s*\.\s*[xyz]" + _ASSIGN.pattern)
                         while (link := chain.match(self.code, self.next(k))) is not None and link.group(1) == "=":
-                            k = link.end()  
+                            k = link.end()
                         axes.append((op, assign.group(1), self.key(func, *self.trim(k, self.expression_end(k)), calls)))
                     continue
                 opened = self.next(match.end())
@@ -896,11 +866,11 @@ class _Module:
             return False
         groups = {(op, value) for _, op, value in live}
         if len(groups) == 1 and {axis for axis, _, _ in live} == {"x", "y", "z"}:
-            return False  
+            return False
         if len(groups) == 1:
             op, value = groups.pop()
             if op == "=" and (others == {value} or (not others and value == _ONE)):
-                return False  
+                return False
         return True
 
     def geometry_op(self, func: _Func, op: str, opened: int, calls: dict) -> bool:
@@ -912,7 +882,6 @@ class _Module:
         return len(args) == 1 and self.matrix_scales(func, *args[0], calls)
 
     def mesh_stretched(self, obj: _Object) -> bool:
-        
         spans = list(obj.meshes)
         for func, name, _ in obj.names:
             for match in self.uses(func, name, r"\s*\.\s*geometry\s*(?:\.\s*(scale|applyMatrix4)\s*\(|=(?![=>]))"):
@@ -954,20 +923,17 @@ class _Module:
             if not kids:
                 return self.mesh_stretched(obj)
             if level == _LEVELS or obj.meshes:
-                return False  
+                return False
             func, start, end = kids[0]
             obj = self.gather(func, [(start, end)], obj.calls)
         return False
 
 
-
-
-
-EDIT_FLAG_RATIO = 1.05  
-_EDIT_ORDER = ("flag", "grey", "unknown", "remap", "region", "partial", "mirror", "uniform")  
+EDIT_FLAG_RATIO = 1.05
+_EDIT_ORDER = ("flag", "grey", "unknown", "remap", "region", "partial", "mirror", "uniform")
 _EDIT_TINY = 1e-6
-_EDIT_CONDITIONS = 6  
-_EDIT_ALTERNATIVES = 16  
+_EDIT_CONDITIONS = 6
+_EDIT_ALTERNATIVES = 16
 _FOR_OF = re.compile(r"\bfor\s*\(\s*(?:const|let|var)\s+(" + _NAME + r")\s+of\b")
 _FOR_COUNT = re.compile(r"for\s*\(\s*(?:let|var)\s+(" + _NAME + r")\s*=\s*([^;,]*?)\s*(?:,[^;]*)?;\s*\1\s*(<=?)\s*([^;]+?)\s*;"
                         r"\s*([^)]*?)\s*\)")
@@ -992,19 +958,19 @@ _MATRIX_SETS = (r"(?=\s*\.\s*(?:make\w*|compose|scale|multiply|premultiply|multi
 _VECTOR_READS = frozenset("clone length lengthSq manhattanLength distanceTo distanceToSquared dot equals toArray getComponent "
                           "angleTo".split())
 _NO_AXES = {"x": None, "y": None, "z": None}
-_EDIT_SITES = 16  
-_EDIT_DEPTH = 150  
-_COMPOUND = r"(?:\s*(?:\*\*|<<|>>>?|&&|\|\||\?\?|[-+*/%&|^])=(?!=)|\s*(?:\+\+|--))"  
+_EDIT_SITES = 16
+_EDIT_DEPTH = 150
+_COMPOUND = r"(?:\s*(?:\*\*|<<|>>>?|&&|\|\||\?\?|[-+*/%&|^])=(?!=)|\s*(?:\+\+|--))"
 _EMPTY_SET = re.compile(r"\s*new\s+(?:Weak)?Set\s*\(\s*(?:\[\s*\]\s*)?\)")
 _CLEAR = re.compile(r"(?:(?<![\w$])(" + _NAME + r")\s*)?\.\s*clear\s*\(\s*\)|\.\s*children\s*\.\s*length\s*=(?!=)")
 _NOT_NODES = frozenset("position scale rotation quaternion up matrix matrixWorld min max center color emissive offset repeat"
-                       .split())  
+                       .split())
 _NOT_NODE_MADE = re.compile(r"\s*(?:new\s+(?:THREE\s*\.\s*)?(?:Vector[234]|Color|Euler|Quaternion|Matrix[34]|Box[23]|Sphere"
                             r"|Spherical|Plane|Ray)\s*\(|[^;\n]*\.\s*(?:getCenter|getSize|getWorldPosition|getWorldScale"
                             r"|getWorldDirection)\s*\()")
 _CHAINED_AXIS = re.compile(r"\s*" + _NAME + r"(?:\s*\.\s*" + _NAME + r")*\s*\.\s*scale\s*\.\s*[xyz]\s*=(?![=>])")
 _HAS_KIND = frozenset("isMesh isSkinnedMesh isObject3D isBufferGeometry geometry material attributes position visible count"
-                      .split())  
+                      .split())
 _LACKS_KIND = frozenset("isGroup isScene isLight isCamera isLine isLineSegments isLineLoop isPoints isSprite".split())
 
 
@@ -1013,7 +979,6 @@ class _TooDeep(Exception):
 
 
 def _bounded(method):
-    
     def bounded(self, *args):
         self._depth += 1
         try:
@@ -1029,38 +994,37 @@ def _bounded(method):
 @dataclass
 class _Edit:
     at: int
-    factors: list[tuple[float, float, float]] | None  
-    note: str = ""  
-    guards: list[tuple[str, bool]] = field(default_factory=list)  
-    presence: bool = False  
+    factors: list[tuple[float, float, float]] | None
+    note: str = ""
+    guards: list[tuple[str, bool]] = field(default_factory=list)
+    presence: bool = False
 
 
 @dataclass
 class _Loop:
-    kind: str  
-    at: int  
-    owner: _Func  
-    end: int  
-    lo: int  
+    kind: str
+    at: int
+    owner: _Func
+    end: int
+    lo: int
     hi: int
-    part: str  
-    callback: bool  
-    reach: str  
-    names: list[str] = field(default_factory=list)  
-    notes: list[str] = field(default_factory=list)  
-    fill: int | None = None  
+    part: str
+    callback: bool
+    reach: str
+    names: list[str] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
+    fill: int | None = None
 
 
 @dataclass
 class EditCase:
-    
     verdict: str
     kind: str
     line: int
     ratio: float | None = None
     factors: tuple[float, float, float] | None = None
     why: str = ""
-    alternatives: tuple = ()  
+    alternatives: tuple = ()
 
     def text(self) -> str:
         factors = "" if self.factors is None else " (" + ", ".join(f"{v:.4g}" for v in self.factors) + ")"
@@ -1069,18 +1033,16 @@ class EditCase:
 
 
 def edit_report(raw: str) -> list[EditCase]:
-    
     if not raw:
         return []
     try:
         cases = _Edits(raw).cases()
-    except Exception:  
+    except Exception:
         return []
     return sorted(cases, key=lambda case: (_EDIT_ORDER.index(case.verdict), case.line))
 
 
 def stretches_by_edits(raw: str) -> bool:
-    
     return any(case.verdict == "flag" for case in edit_report(raw))
 
 
@@ -1093,7 +1055,6 @@ class _Edits(_Module):
         self._depth = 0
 
     def single_value(self, func: _Func, name: str) -> Span | None:
-        
         key = (id(func), name)
         if key not in self._single:
             value = super().single_value(func, name)
@@ -1103,13 +1064,11 @@ class _Edits(_Module):
         return self._single[key]
 
     def constant(self, name: str, depth: int) -> float | None:
-        
         if re.search(r"(?:\+\+|--)\s*" + re.escape(name) + r"(?![\w$])", self.code):
             return None
         return super().constant(name, depth)
 
     def stepped(self, func: _Func, name: str) -> bool:
-        
         pattern = re.compile(r"(?:\+\+|--)\s*(" + re.escape(name) + r")(?![\w$])")
         return any(self.visible(func, name, m.start(1)) for m in pattern.finditer(self.code, func.start, func.end))
 
@@ -1138,7 +1097,7 @@ class _Edits(_Module):
                     if case is not None:
                         cases.append(case)
                     continue
-                for caller, args in sites:  
+                for caller, args in sites:
                     calls = {key: list(value) for key, value in holder.calls.items()}
                     calls[id(loop.owner)] = [(caller, args)]
                     case = self.loop_case(main, holder, loop, calls)
@@ -1153,13 +1112,12 @@ class _Edits(_Module):
         return cases + ([together] if together is not None else [])
 
     def together(self, cases: list[EditCase]) -> EditCase | None:
-        
         whole = [case for case in cases if case.verdict in ("flag", "grey") and case.factors is not None]
         if len(whole) < 2:
             return None
         options = [list(case.alternatives) or [case.factors] for case in whole]
         if math.prod(len(o) for o in options) > 4 * _EDIT_ALTERNATIVES:
-            options = [[case.factors] for case in whole]  
+            options = [[case.factors] for case in whole]
         lowest, lowest_factors = math.inf, None
         for combo in itertools.product(*options):
             f = [1.0, 1.0, 1.0]
@@ -1174,10 +1132,8 @@ class _Edits(_Module):
         return EditCase(verdict, "loops together", min(case.line for case in whole), round(lowest, 6), lowest_factors,
                         f"{len(whole)} loops, each over every part, multiplied")
 
-    
     @_bounded
     def statement_end(self, k: int, hi: int) -> int:
-        
         code, n = self.code, min(hi, len(self.code))
         if k >= n:
             return n
@@ -1254,7 +1210,6 @@ class _Edits(_Module):
 
     @_bounded
     def walk(self, lo: int, hi: int, conds: list, out: list, callback: bool, inner: bool) -> None:
-        
         conds = list(conds)
         for s0, s1 in self.statements(lo, hi):
             code = self.code
@@ -1286,19 +1241,19 @@ class _Edits(_Module):
                     if close is None:
                         continue
                     body = self.next(close + 1)
-                out.append((s0, body, conds))  
+                out.append((s0, body, conds))
                 self.walk_one(body, self.statement_end(body, s1), conds, out, callback, inner or word != "with")
                 continue
             if word == "try":
                 block = self.next(s0 + 3)
                 if block < s1 and self.code[block] == "{" and block in self.pairs:
-                    self.walk(block + 1, self.pairs[block], conds, out, callback, inner)  
+                    self.walk(block + 1, self.pairs[block], conds, out, callback, inner)
                     rest = self.next(self.pairs[block] + 1)
                     if rest < s1:
-                        out.append((rest, s1, conds + [((rest, rest), True)]))  
+                        out.append((rest, s1, conds + [((rest, rest), True)]))
                     continue
             if word in ("switch", "try", "else"):
-                out.append((s0, s1, conds + [((s0, s0), True)]))  
+                out.append((s0, s1, conds + [((s0, s0), True)]))
                 continue
             if word == "function":
                 continue
@@ -1312,7 +1267,6 @@ class _Edits(_Module):
 
     @_bounded
     def leaves(self, lo: int, hi: int, callback: bool, inner: bool) -> bool:
-        
         if lo < hi and self.code[lo] == "{":
             parts = self.statements(lo + 1, hi - 1)
             return bool(parts) and self.leaves(*parts[-1], callback, inner)
@@ -1322,7 +1276,6 @@ class _Edits(_Module):
         return match.group(1) == "return" or not inner
 
     def guards_at(self, out: list, k: int) -> list | None:
-        
         code = self.code
         for s0, s1, conds in out:
             if not s0 <= k < s1:
@@ -1332,7 +1285,7 @@ class _Edits(_Module):
                 c = code[j]
                 if c in "([{" and j in self.pairs:
                     if self.pairs[j] >= k:
-                        break  
+                        break
                     j = self.pairs[j] + 1
                     continue
                 if code.startswith("&&", j) or code.startswith("||", j):
@@ -1350,13 +1303,12 @@ class _Edits(_Module):
                     left = j
                     continue
                 if c == "=" and not code.startswith("==", j) and code[j - 1] not in "=!<>" and not code.startswith("=>", j):
-                    left = j + 1  
+                    left = j + 1
                 j += 1
             return found
         return None
 
     def ternary(self, start: int, end: int) -> int | None:
-        
         k, depth = start, 0
         while k < end:
             c = self.code[k]
@@ -1372,10 +1324,8 @@ class _Edits(_Module):
             k += 1
         return None
 
-    
     def atoms(self, start: int, end: int, negated: bool = False) -> list[tuple[str, bool]]:
-        
-        while start < end and self.text[start].isspace():  
+        while start < end and self.text[start].isspace():
             start += 1
         while end > start and self.text[end - 1].isspace():
             end -= 1
@@ -1405,7 +1355,6 @@ class _Edits(_Module):
 
     def condition(self, span: Span, holders: list[str], dedup: set[str], plain: tuple[str, ...] = (),
                   polarity: bool | None = None) -> tuple[str | None, bool, bool]:
-        
         if span[0] == span[1]:
             return f"@{span[0]}", False, False
         atoms = self.atoms(*span)
@@ -1414,8 +1363,8 @@ class _Edits(_Module):
             kind = self.kind_test(atom, holders, dedup, plain)
             if kind is not None:
                 if (polarity != negated) == (kind == "has"):
-                    return None, True, False  
-                return atom, False, negated  
+                    return None, True, False
+                return atom, False, negated
         tests, presence = [], False
         for atom, negated in atoms:
             if atom in plain or self.is_presence(atom, holders, dedup):
@@ -1434,7 +1383,7 @@ class _Edits(_Module):
     def is_presence(test: str, holders: list[str], dedup: set[str]) -> bool:
         holder = "(?:" + "|".join(re.escape(h) for h in holders) + ")"
         if re.fullmatch(holder + r"(?:\.[A-Za-z_$][\w$]*)+", test) and _PRESENCE.search(test):
-            return True  
+            return True
         if re.fullmatch(r"Array\.isArray\(" + holder + r"\.material\)", test):
             return True
         if re.fullmatch(holder + r"\.type(?:===|==|!==|!=)(['\"])\w*\1", test):
@@ -1444,7 +1393,6 @@ class _Edits(_Module):
 
     @staticmethod
     def kind_test(test: str, holders: list[str], dedup: set[str], plain: tuple[str, ...]) -> str | None:
-        
         if test in plain:
             return "has"
         holder = "(?:" + "|".join(re.escape(h) for h in holders) + ")"
@@ -1452,7 +1400,7 @@ class _Edits(_Module):
         if found:
             props = found.group(1).split(".")[1:]
             if props == ["count"]:
-                return "lacks"  
+                return "lacks"
             return "has" if props[-1] in _HAS_KIND else "lacks" if props[-1] in _LACKS_KIND else None
         typed = re.fullmatch(holder + r"\.type(===|==|!==|!=)(['\"])(\w*)\2", test)
         if typed:
@@ -1461,9 +1409,7 @@ class _Edits(_Module):
         found = re.fullmatch(r"(" + _NAME + r")\.has\(.*\)", test)
         return "lacks" if found and found.group(1) in dedup else None
 
-    
     def values(self, func: _Func, start: int, end: int, calls: dict, depth: int = 0) -> set[float] | None:
-        
         start, end = self.trim(start, end)
         if start >= end:
             return None
@@ -1542,7 +1488,6 @@ class _Edits(_Module):
 
     def matrix_factors(self, func: _Func, start: int, end: int, calls: dict, depth: int = 0, within: Span | None = None,
                        at: int | None = None):
-        
         start, end = self.trim(start, end)
         code = self.code
         name = code[start:end]
@@ -1550,12 +1495,12 @@ class _Edits(_Module):
             return self.matrix_variable(func, name, calls, depth, within, start if at is None else at)
         found = []
         head = re.compile(r"(" + _NAME + r")\s*\.\s*clone\s*\(\s*\)").match(code, start)
-        if head and head.group(1) not in _KEYWORDS:  
+        if head and head.group(1) not in _KEYWORDS:
             found.append(self.matrix_variable(func, head.group(1), calls, depth, None, start))
         for match in re.finditer(r"\.\s*(makeScale|compose|scale|multiply|premultiply|multiplyMatrices)\s*\(", code[start:end]):
             opened = start + match.end() - 1
             if self.opener(opened - 1) is not None and self.opener(opened - 1) >= start:
-                continue  
+                continue
             if match.group(1) in ("makeScale", "compose", "scale"):
                 found.append(self.matrix_call(func, match.group(1), opened, calls))
             else:
@@ -1565,7 +1510,6 @@ class _Edits(_Module):
         return self.product([f for f in found if f])
 
     def matrix_call(self, func: _Func, method: str, opened: int, calls: dict):
-        
         args = self.args(opened)
         if not args:
             return None
@@ -1581,7 +1525,7 @@ class _Edits(_Module):
         if depth >= 3:
             return None
         code, scope = self.code, self.owner(func, name)
-        if name in scope.params and calls.get(id(scope)):  
+        if name in scope.params and calls.get(id(scope)):
             index, found = scope.params.index(name), []
             for caller, args in calls[id(scope)]:
                 got = self.matrix_factors(caller, *args[index], calls, depth + 1) if index < len(args) else None
@@ -1593,7 +1537,7 @@ class _Edits(_Module):
         if within is not None and any(within[0] <= m.start() < within[1] for m in sets):
             sets = [m for m in sets if within[0] <= m.start() < within[1]]
         sets = sorted((m for m in sets if m.start() < at), key=lambda m: m.start()) or sorted(sets, key=lambda m: m.start())
-        steps = []  
+        steps = []
         for match in sets:
             if code[match.end() - 1] == "=":
                 piece = (match.end(), self.expression_end(match.end()))
@@ -1616,7 +1560,7 @@ class _Edits(_Module):
             elif word == "makeShear":
                 steps.append((True, "unknown"))
             elif word != "setPosition":
-                steps.append((True, None))  
+                steps.append((True, None))
         last = max((i for i, (replaces, _) in enumerate(steps) if replaces), default=0)
         found: list = []
         for _, factors in steps[last:]:
@@ -1630,7 +1574,6 @@ class _Edits(_Module):
 
     @staticmethod
     def product(found: list):
-        
         if not found:
             return None
         product = [(1.0, 1.0, 1.0)]
@@ -1639,9 +1582,7 @@ class _Edits(_Module):
             product = list(dict.fromkeys(product))[:_EDIT_ALTERNATIVES]
         return None if product == [(1.0, 1.0, 1.0)] else product
 
-    
     def vertex_edits(self, func: _Func, lo: int, hi: int, geometries: list[str], calls: dict) -> list[_Edit]:
-        
         code, raw = self.code, self.text
         geometry = "(?:" + "|".join(geometries) + ")"
         attribute = [geometry + r"\s*\.\s*attributes\s*\.\s*position(?![\w$])",
@@ -1690,7 +1631,7 @@ class _Edits(_Module):
                 continue
             if not whole and edit.factors is not None:
                 edit.factors, edit.note = None, "region: the loop does not visit every vertex"
-            edit.at = at  
+            edit.at = at
             edits.append(edit)
         return edits
 
@@ -1706,7 +1647,6 @@ class _Edits(_Module):
         return False
 
     def vertex_writes(self, body: int, end: int, ctx: dict) -> _Edit | None:
-        
         code = self.code
         lo, hi = (body + 1, end - 1) if code[body] == "{" else (body, end)
         out: list = []
@@ -1717,7 +1657,7 @@ class _Edits(_Module):
         writer = re.compile(r"(?:" + ctx["handle"] + r")\s*\.\s*(?P<method>setX|setY|setZ|setXYZ|setComponent)\s*\(")
         index = re.escape(ctx["index"])
         ctx["bases"] = re.findall(r"(?:const|let|var)\s+(" + _NAME + r")\s*=\s*(?:" + index + r"\s*\*\s*3|3\s*\*\s*" + index +
-                                  r")\s*[;,\n]", code[lo:hi])  
+                                  r")\s*[;,\n]", code[lo:hi])
         element = re.compile(r"(?<![\w$.])(" + ("|".join(re.escape(a) for a in sorted(ctx["arrays"])) or "(?!x)x") + r")\s*\[")
         for s0, s1, conds in out:
             write = writer.match(self.text, s0)
@@ -1797,7 +1737,6 @@ class _Edits(_Module):
         return _Edit(first, [tuple(1.0 if f is None else round(f, 9) for f in factors)])
 
     def track(self, s0: int, s1: int, conds: list, env: dict, ctx: dict) -> None:
-        
         code = self.code
         declared = _DECLARATION.match(code, s0)
         if declared:
@@ -1806,7 +1745,6 @@ class _Edits(_Module):
                 if not name:
                     continue
                 eq = re.compile(r"\s*=(?![=>])").match(code, d0 + name.end())
-                
                 env[name.group()] = None if (eq is None or conds) else ("lazy", eq.end(), d1, dict(env))
                 env.pop(name.group() + ".#", None)
                 if eq is not None and not conds and re.fullmatch(r"new(?:THREE\.)?Vector3\(\)",
@@ -1833,7 +1771,6 @@ class _Edits(_Module):
                 env[name + ".#"] = dict(_NO_AXES)
 
     def vector_chain(self, name: str, k: int, s1: int, conds: list, env: dict, ctx: dict) -> None:
-        
         code = self.code
         if conds:
             env[name + ".#"] = dict(_NO_AXES)
@@ -1853,7 +1790,7 @@ class _Edits(_Module):
                 break
             opened = self.next(match.end())
             if opened >= len(code) or code[opened] != "(" or opened not in self.pairs or method in _VECTOR_READS:
-                break  
+                break
             vec = self.vector_method(vec, method, self.args(opened) or [], env, ctx)
             k, first = self.pairs[opened] + 1, False
         env[name + ".#"] = vec
@@ -1888,7 +1825,6 @@ class _Edits(_Module):
         return dict(_NO_AXES)
 
     def forget_passed(self, s0: int, s1: int, env: dict) -> None:
-        
         for key in [key for key in env if key.endswith(".#")]:
             if re.search(r"[(,]\s*" + re.escape(key[:-2]) + r"\s*[,)]", self.code[s0:s1]):
                 env[key] = dict(_NO_AXES)
@@ -1930,7 +1866,6 @@ class _Edits(_Module):
         return [span for span in out if span[0] < span[1]]
 
     def linear(self, start: int, end: int, env: dict, ctx: dict) -> dict | None:
-        
         code, tokens, k = self.code, [], start
         end = self.trim(start, end)[1]
         while k < end:
@@ -2022,7 +1957,7 @@ class _Edits(_Module):
                     if got is not None and len(got) == 1:
                         return {"c": next(iter(got))}
                     if not self.mentions_vertex(opened, close, env, ctx):
-                        return {"c": math.nan}  
+                        return {"c": math.nan}
                 raise ValueError
             if text in env:
                 value = self.force(env, text, ctx)
@@ -2039,8 +1974,8 @@ class _Edits(_Module):
             if got is not None and len(got) == 1:
                 return {"c": next(iter(got))}
             if "." in text and text.split(".", 1)[0] in env:
-                raise ValueError  
-            return {"c": math.nan}  
+                raise ValueError
+            return {"c": math.nan}
 
         try:
             value = expression()
@@ -2049,7 +1984,6 @@ class _Edits(_Module):
         return value if at[0] == len(tokens) else None
 
     def force(self, env: dict, name: str, ctx: dict) -> dict | None:
-        
         value = env[name]
         if isinstance(value, tuple):
             _, start, end, known = value
@@ -2057,7 +1991,6 @@ class _Edits(_Module):
         return value
 
     def mentions_vertex(self, opened: int, close: int, env: dict, ctx: dict) -> bool:
-        
         inner = self.code[opened + 1:close]
         if re.search(r"\.\s*(?:getX|getY|getZ|getComponent)\s*\(", inner):
             return True
@@ -2068,7 +2001,6 @@ class _Edits(_Module):
             any(re.search(r"(?<![\w$.])" + re.escape(a) + r"\s*\[", inner) for a in ctx["arrays"])
 
     def coordinate(self, at: int, text: str, opened: int, close: int, ctx: dict) -> int | None:
-        
         found = re.fullmatch(r"(.+)\.(getX|getY|getZ|getComponent)", text)
         if not found or not re.fullmatch(ctx["handle"], found.group(1)):
             return None
@@ -2081,7 +2013,6 @@ class _Edits(_Module):
         return "XYZ".index(found.group(2)[-1])
 
     def element(self, text: str, opened: int, close: int, ctx: dict) -> int | None:
-        
         if text not in ctx["arrays"]:
             return None
         inner, index = re.sub(r"\s+", "", self.code[opened + 1:close]), re.escape(ctx["index"])
@@ -2097,7 +2028,6 @@ class _Edits(_Module):
 
     @staticmethod
     def axis_factor(form: dict | None, axis: int) -> tuple[float | None, str]:
-        
         if form is None:
             return None, "remap"
         own = _AXES[axis]
@@ -2114,9 +2044,7 @@ class _Edits(_Module):
             return f"unresolved: the factor of {_AXES[axis]} cannot be read"
         return f"remap: {_AXES[axis]} is not its own coordinate times a constant"
 
-    
     def part_loops(self, obj: _Object) -> list[_Loop]:
-        
         code, loops = self.code, []
         for func, name, _ in obj.names:
             for match in self.uses(func, name, _TRAVERSE):
@@ -2181,7 +2109,6 @@ class _Edits(_Module):
         return _Loop(kind, at, self.innermost(at), end, body, end, part, False, reach, [var])
 
     def indexed_loop(self, k: int, name: str, kind: str, reach: str, array: str | None = None) -> _Loop | None:
-        
         opened = self.opener(k - 1)
         if opened is None or self.code[opened] != "(":
             return None
@@ -2209,7 +2136,6 @@ class _Edits(_Module):
         return result
 
     def array_loops(self, fill: _Loop, reach: str) -> list[_Loop]:
-        
         code, loops = self.code, []
         out: list = []
         self.walk(fill.lo + 1 if code[fill.lo] == "{" else fill.lo, fill.hi - 1 if code[fill.lo] == "{" else fill.hi,
@@ -2220,14 +2146,13 @@ class _Edits(_Module):
                 continue
             conds = self.guards_at(out, k) or []
             if any(self.condition(span, fill.names, set(), (), polarity)[0] is not None for span, polarity in conds):
-                continue  
+                continue
             array = match.group(1)
             scope = self.owner(self.innermost(k), array)
             loops += self.over_array(scope, array, fill.end, reach)
         return loops
 
     def copied_loops(self, k: int, name: str) -> list[_Loop]:
-        
         code = self.code
         before = self.prev(k - 1)
         if before < 0 or code[before] != "=" or code[before - 1:before + 1] in ("==", "!=", "<=", ">=", "=>"):
@@ -2281,11 +2206,10 @@ class _Edits(_Module):
 
     @staticmethod
     def fill_end(loop: _Loop, filled: int) -> _Loop:
-        loop.fill = filled  
+        loop.fill = filled
         return loop
 
     def filtered(self, loop: _Loop, lo: int, hi: int) -> None:
-        
         callback = self.function_at(lo, hi)
         if callback is None or not callback.params:
             loop.notes.append("the children are filtered")
@@ -2298,7 +2222,6 @@ class _Edits(_Module):
             loop.notes.append("only some children are visited (a filter)")
 
     def function_at(self, start: int, end: int) -> _Func | None:
-        
         start, end = self.trim(start, end)
         text = self.code[start:end]
         if re.fullmatch(_NAME, text):
@@ -2311,13 +2234,11 @@ class _Edits(_Module):
                 best = func
         return best
 
-    
     def part_edits(self, loop: _Loop, calls: dict, depth: int = 0) -> list[_Edit]:
-        
         code, lo, hi, part = self.code, loop.lo, loop.hi, loop.part
         func = self.innermost(lo) if code[lo] == "{" or loop.callback else loop.owner
         aliases: list[str] = []
-        for _ in range(2):  
+        for _ in range(2):
             source = "(?:" + "|".join([r"(?:" + part + r")\s*\.\s*geometry",
                                        *(r"(?<![\w$.])" + re.escape(a) for a in aliases)]) + ")"
             for match in re.finditer(r"(?<![\w$.])(" + _NAME + r")\s*=(?![=>])\s*" + source +
@@ -2325,14 +2246,14 @@ class _Edits(_Module):
                 alias = match.group(1)
                 if alias in aliases or (match.group(2) and not re.search(
                         r"(?:" + part + r")\s*\.\s*geometry\s*=(?![=>])\s*" + re.escape(alias) + r"(?![\w$])", code[lo:hi])):
-                    continue  
+                    continue
                 aliases.append(alias)
         geometries = [r"(?:" + part + r")\s*\.\s*geometry(?![\w$])",
                       *(r"(?<![\w$.])" + re.escape(a) + r"(?![\w$])" for a in aliases)]
         if loop.reach == "geometries":
-            geometries = [part]  
+            geometries = [part]
         geometry = "(?:" + "|".join(geometries) + ")"
-        plain = set(aliases)  
+        plain = set(aliases)
         for match in re.finditer(r"(?<![\w$.])(" + _NAME + r")\s*=(?![=>])\s*" + geometry + r"(?:\s*\.\s*[A-Za-z_$][\w$]*"
                                  r"|\s*\[[^\]\n]*\]|\s*\(\s*['\"][^'\"]*['\"]\s*\))*\s*(?=[;,\n)])", self.text[lo:hi]):
             if code[lo + match.start(1)] == self.text[lo + match.start(1)]:
@@ -2353,7 +2274,7 @@ class _Edits(_Module):
             else:
                 own = re.fullmatch(r"(?:" + part + r")\s*\.\s*matrix(?:World)?", code[args[0][0]:args[0][1]].strip())
                 if len(args) != 1 or own:
-                    continue  
+                    continue
                 got = self.matrix_factors(scope, *args[0], calls, within=(lo, hi), at=k)
                 if got is not None:
                     edits.append(self.matrix_edit(k, got, "matrix scale"))
@@ -2363,7 +2284,7 @@ class _Edits(_Module):
             if args and len(args) == 1:
                 got = self.matrix_factors(self.innermost(k), *args[0], calls, within=(lo, hi), at=k)
                 if got is not None:
-                    edits.append(self.matrix_edit(k, got, "part matrix scale"))  
+                    edits.append(self.matrix_edit(k, got, "part matrix scale"))
         edits += self.vertex_edits(func, lo, hi, geometries, calls)
         for match in re.finditer(r"(?:" + part + r")\s*\.\s*scale\s*\.\s*(?P<op>set|x|y|z|setX|setY|setZ|multiply)\b",
                                  code[lo:hi]):
@@ -2382,7 +2303,7 @@ class _Edits(_Module):
         holders = [*loop.names, *aliases]
         for edit in edits:
             if not lo <= edit.at < hi:
-                continue  
+                continue
             conds = self.guards_at(out, edit.at) or []
             for span, polarity in conds:
                 test, presence, flip = self.condition(span, holders, dedup, tuple(plain), polarity)
@@ -2392,7 +2313,6 @@ class _Edits(_Module):
         return edits
 
     def fresh_set(self, name: str, lo: int, hi: int) -> bool:
-        
         scope = self.owner(self.innermost(lo), name)
         assigned = self.uses(scope, name, _ASSIGNED)
         if len(assigned) != 1 or not _EMPTY_SET.match(self.code, assigned[0].end()):
@@ -2400,7 +2320,6 @@ class _Edits(_Module):
         return all(lo <= match.start() < hi for match in self.uses(scope, name, r"\s*\.\s*add\s*\("))
 
     def three(self, scope: _Func, args: list[Span]) -> tuple[_Func, list[Span] | None] | None:
-        
         if len(args) == 3:
             return scope, args
         if len(args) == 1 and self.code.startswith("...", args[0][0]):
@@ -2409,7 +2328,6 @@ class _Edits(_Module):
         return None
 
     def scale_factors(self, three: tuple[_Func, list[Span] | None] | None, calls: dict) -> list | None:
-        
         if three is None or not three[1]:
             return None
         triple = self.triples(*three, calls)
@@ -2429,7 +2347,7 @@ class _Edits(_Module):
                 return None
             start = assign.end()
             while (link := _CHAINED_AXIS.match(self.code, start)) is not None:
-                start = link.end()  
+                start = link.end()
             end = self.expression_end(start)
             got = self.values(scope, start, end, calls)
             if got is None:
@@ -2460,7 +2378,6 @@ class _Edits(_Module):
         return _Edit(k, [tuple(v if i == axis else 1.0 for i in range(3)) for v in got])
 
     def instance_edits(self, k: int, opened: int, lo: int, hi: int, calls: dict) -> list[_Edit]:
-        
         args = self.args(opened)
         if not args or len(args) != 2:
             return []
@@ -2485,7 +2402,6 @@ class _Edits(_Module):
         return found
 
     def helper_edits(self, loop: _Loop, geometries: list[str], calls: dict, depth: int) -> list[_Edit]:
-        
         code, edits = self.code, []
         lo, hi = loop.lo, loop.hi
         target = "(?:" + "|".join([loop.part, *geometries]) + ")"
@@ -2535,11 +2451,10 @@ class _Edits(_Module):
                             if test is not None:
                                 edit.guards.append((test, polarity != flip))
                 for edit in found:
-                    edit.at = k  
+                    edit.at = k
                 edits += found
         return edits
 
-    
     def loop_case(self, main: _Func, obj: _Object, loop: _Loop, calls: dict | None = None) -> EditCase | None:
         edits = self.part_edits(loop, obj.calls if calls is None else calls)
         if not edits:
@@ -2547,7 +2462,7 @@ class _Edits(_Module):
         line = self.text.count("\n", 0, loop.at) + 1
         notes = list(loop.notes)
         itself = {name for _, name, _ in obj.names}
-        for edit in edits:  
+        for edit in edits:
             edit.guards = [guard for guard in edit.guards if not self.skips_itself(guard, loop.names, itself)]
         if all(("inst", True) in edit.guards for edit in edits):
             notes.append("only the instanced parts")
@@ -2564,7 +2479,7 @@ class _Edits(_Module):
         if where is None:
             notes.append("not run from the asset function")
         else:
-            own = [(loop.at, loop.end)]  
+            own = [(loop.at, loop.end)]
             later = self.attachments(main, where, main.end, own)
             if loop.owner is not main:
                 later += self.attachments(loop.owner, loop.fill or loop.end, loop.owner.end, own)
@@ -2576,7 +2491,6 @@ class _Edits(_Module):
         return self.verdict(edits, notes, loop.kind, line)
 
     def verdict(self, edits: list[_Edit], notes: list[str], kind: str, line: int) -> EditCase:
-        
         unreadable = [edit for edit in edits if edit.factors is None]
         if unreadable:
             note = unreadable[0].note
@@ -2623,7 +2537,6 @@ class _Edits(_Module):
 
     @staticmethod
     def skips_itself(guard: tuple[str, bool], parts: list[str], itself: set[str]) -> bool:
-        
         test, polarity = guard
         found = re.fullmatch(r"(" + _NAME + r")(===|==|!==|!=)(" + _NAME + r")", test)
         if not found:
@@ -2639,13 +2552,12 @@ class _Edits(_Module):
         return max(sizes) / min(sizes) if min(sizes) > 0 else math.inf
 
     def sole_cases(self, obj: _Object) -> list[EditCase]:
-        
         spans = list(obj.meshes)
         for func, name, _ in obj.names:
             for match in self.uses(func, name, r"\s*\.\s*geometry\s*=(?![=>])"):
                 spans.append((func, match.end(), self.expression_end(match.end())))
         cases, seen = [], set()
-        targets = []  
+        targets = []
         for func, start, end in spans:
             geometry = self.gather(func, [(start, end)], obj.calls)
             for scope, name, _ in geometry.names:
@@ -2658,7 +2570,7 @@ class _Edits(_Module):
                     cases.append(self.sole_case(edit.at, edit.factors, edit.note))
             for scope, made_start, made_end in geometry.made:
                 cases += self.merge_cases(scope, made_start, made_end, geometry.calls)
-        for func, name, _ in obj.names:  
+        for func, name, _ in obj.names:
             targets.append((func, name, r"\s*\.\s*geometry", obj.calls))
             pattern = r"(?<![\w$.])" + re.escape(name) + r"\s*\.\s*geometry(?![\w$])"
             for edit in self.vertex_edits(func, func.start, func.end, [pattern], obj.calls):
@@ -2670,10 +2582,10 @@ class _Edits(_Module):
             for match in self.uses(scope, name, via + r"\s*\.\s*(scale|applyMatrix4)\s*\("):
                 opened = match.end() - 1
                 if match.start() in seen or self.geometry_op(scope, match.group(1), opened, calls):
-                    continue  
+                    continue
                 args = self.args(opened) or []
                 if match.group(1) == "scale":
-                    three = self.three(scope, args) if len(args) == 1 else None  
+                    three = self.three(scope, args) if len(args) == 1 else None
                     if three is None:
                         continue
                     factors = self.scale_factors(three, calls)
@@ -2691,7 +2603,6 @@ class _Edits(_Module):
         return cases
 
     def sole_case(self, at: int, factors: list | None, note: str) -> EditCase:
-        
         line = self.text.count("\n", 0, at) + 1
         if factors is None:
             return EditCase(self.unreadable(note), "sole geometry", line, None, None, note)
@@ -2702,7 +2613,6 @@ class _Edits(_Module):
                         tuple(tuple(round(v, 6) for v in triple) for triple in factors[:_EDIT_ALTERNATIVES]))
 
     def merge_cases(self, func: _Func, start: int, end: int, calls: dict) -> list[EditCase]:
-        
         code, cases = self.code, []
         for merge in re.finditer(r"(?<![\w$])(" + _NAME + r")\s*\(", code[start:end]):
             if "merge" not in merge.group(1).lower():
@@ -2715,7 +2625,7 @@ class _Edits(_Module):
                 at = start + merge.start()
                 for loop in self.over_array(scope, array, scope.start, "geometries"):
                     if loop.end > at and self.innermost(loop.at) is self.innermost(at):
-                        continue  
+                        continue
                     edits = self.part_edits(loop, calls)
                     if not edits:
                         continue
@@ -2728,9 +2638,7 @@ class _Edits(_Module):
                     cases.append(self.verdict(edits, notes, "merged list", line))
         return cases
 
-    
     def entry(self, func: _Func, pos: int, main: _Func, depth: int = 0) -> int | None:
-        
         if func is main:
             return pos
         if depth >= 4 or func.parent is None:
@@ -2747,7 +2655,6 @@ class _Edits(_Module):
         return best
 
     def header(self, func: _Func) -> int | None:
-        
         code = self.code
         k = self.prev(func.start - 1)
         if k > 0 and code[k] == ">" and code[k - 1] == "=":
@@ -2766,7 +2673,6 @@ class _Edits(_Module):
         return None
 
     def call_sites(self, func: _Func) -> list[tuple[_Func, int]]:
-        
         code = self.code
         head = self.header(func)
         if head is not None:
@@ -2789,12 +2695,11 @@ class _Edits(_Module):
                 continue
             after = self.next(close + 1)
             if after < len(code) and code[after] == "{":
-                continue  
+                continue
             sites.append((self.innermost(k), close + 1))
         return sites
 
     def attachments(self, func: _Func, lo: int, hi: int, skip: list[Span] | None = None, depth: int = 0) -> int:
-        
         code, count = self.code, 0
         skip = [*(skip or []), *((f.start, f.end) for f in self.funcs[1:]
                                  if f is not func and lo <= f.start < hi and f.name and self.declared(f))]
@@ -2811,7 +2716,7 @@ class _Edits(_Module):
             count += 1
         for match in re.finditer(r"(?<![\w$.])(" + _NAME + r")\s*\.\s*(?:repeat|ring|group|seam)\s*\(", code[lo:hi]):
             if self.factory(match.group(1)) and not any(a <= lo + match.start() < b for a, b in skip):
-                count += 1  
+                count += 1
         if depth < 3:
             found = [(lo + m.start(1), m.group(1), False) for m in re.finditer(r"(?<![\w$.])(" + _NAME + r")\s*\(", code[lo:hi])]
             found += [(lo + m.start(1), m.group(1), True) for m in re.finditer(r"\.\s*(" + _NAME + r")\s*\(", code[lo:hi])
@@ -2819,7 +2724,7 @@ class _Edits(_Module):
             for k, name, method in sorted(found):
                 if name in _KEYWORDS or any(a <= k < b for a, b in skip) or _DECLARED_FUNCTION.search(code, max(0, k - 16), k):
                     continue
-                if method:  
+                if method:
                     methods = [f for f in self.named.get(name, ()) if f.method]
                     target = methods[0] if len(methods) == 1 else None
                 else:
@@ -2827,7 +2732,7 @@ class _Edits(_Module):
                 if target is None or target is func:
                     continue
                 if id(target) not in self._attaching:
-                    self._attaching[id(target)] = False  
+                    self._attaching[id(target)] = False
                     self._attaching[id(target)] = not self.rebuilder(target) and \
                         self.attachments(target, target.start, target.end, None, depth + 1) > 0
                 if self._attaching[id(target)]:
@@ -2835,7 +2740,6 @@ class _Edits(_Module):
         return count
 
     def rebuilds(self, lo: int, hi: int) -> list[Span]:
-        
         code, spans = self.code, []
         removal = re.compile(r"\.\s*(?:remove|removeFromParent)\s*\(|\.\s*children\s*\.\s*(?:length\s*=(?!=)|splice\s*\()")
         for match in re.finditer(r"\b(?:for|while)\s*\(", code[lo:hi]):
@@ -2852,13 +2756,12 @@ class _Edits(_Module):
                 spans.append((func.start, func.end))
         for clear in _CLEAR.finditer(code, lo, hi):
             if clear.group(1) and self.is_set(clear.group(1), clear.start()):
-                continue  
+                continue
             spans.append((clear.start(), hi))
             break
         return spans
 
     def not_a_node(self, name: str, k: int) -> bool:
-        
         before = self.prev(k - 1)
         if before >= 0 and self.code[before] == ".":
             return name in _NOT_NODES
@@ -2867,14 +2770,12 @@ class _Edits(_Module):
         return bool(assigned) and all(_NOT_NODE_MADE.match(self.code, match.end()) for match in assigned)
 
     def rebuilder(self, func: _Func) -> bool:
-        
         code = self.code
         removes = re.compile(r"\.\s*(?:remove|removeFromParent|clear)\s*\(").search(code, func.start, func.end)
         visits = re.compile(r"\.\s*children\b|\.\s*traverse(?:Visible)?\s*\(").search(code, func.start, func.end)
         return bool(removes and visits)
 
     def declared(self, func: _Func) -> bool:
-        
         head = self.header(func)
         if head is None:
             return True
@@ -2889,7 +2790,6 @@ class _Edits(_Module):
         return bool(re.search(r"(?<![\w$.])" + re.escape(name) + r"\s*=\s*" + _SET_MADE.pattern, self.code))
 
     def nested(self, obj: _Object) -> bool:
-        
         for func, name, _ in obj.names:
             for match in self.uses(func, name, r"\s*\.\s*add\s*\("):
                 for start, end in self.args(match.end() - 1) or []:

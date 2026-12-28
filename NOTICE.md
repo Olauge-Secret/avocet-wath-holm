@@ -1,10 +1,15 @@
 # Third-party notices
 
-This miner is a changed version of public code from other entries of this competition (rounds 12 to 14). The first draft and the edits by line
-number follow that code. The selection of the lean at the end is our own.
+The pipeline is derived from bottleneck-earbud/wheatear-tarn-knowe (https://github.com/bottleneck-earbud/wheatear-tarn-knowe),
+used under the MIT License below.
 
 `miner404/patch.py` and the SEARCH/REPLACE edit request text in `miner404/prompts.py` come from a
 project released under the MIT License below.
+
+The weights in `miner404/weights` were trained from DINOv2 (https://github.com/facebookresearch/dinov2), Copyright (c) Meta
+Platforms, Inc. and affiliates, licensed under the Apache License, Version 2.0. We changed them by training; a copy of the
+license is in `miner404/weights/LICENSE`. In a part of the training they learned to predict the outputs of the vision part of
+GLM-4.6V-Flash (https://huggingface.co/zai-org/GLM-4.6V-Flash, MIT License); no weights or code of that model are included.
 
 MIT License
 
