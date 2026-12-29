@@ -391,8 +391,7 @@ ABOVE_PLANS['ones'] = _always_strong(ABOVE_PLANS['one'])
 ABOVE_PLANS['onesf'] = _with_close_passes(ABOVE_PLANS['ones'], *_CLOSE_LARGE)
 ABOVE_PLANS['one2f'] = _with_close_passes(_two_rounds(ABOVE_PLANS['ones']), *_CLOSE_LARGE)
 ABOVE_PLANS['lpkcf'] = _with_close_passes(_two_rounds(ABOVE_PLANS['lpkc']), *_CLOSE_SMALL)
-ABOVE_PLANS['one2c'] = _with_close_passes(_two_rounds(_always_strong(_seen_close(ABOVE_PLANS['one']))), *_CLOSE_SMALL)
-ABOVE, BELOW = 'one2f', 'one2c'
+ABOVE, BELOW = 'one2f', 'lpkcf'
 _PLAN_ABOVE = ABOVE_PLANS[ABOVE]
 ACTIVE_PLAN = OTHER_PLANS[OTHER]
 
